@@ -11,6 +11,7 @@ import (
 	"gabe565.com/trmnl-nightscout/internal/config"
 	"gabe565.com/trmnl-nightscout/internal/server"
 	"gabe565.com/trmnl-nightscout/internal/util"
+	"gabe565.com/utils/versionx"
 )
 
 //go:generate go run ./internal/generate/docs
@@ -30,12 +31,12 @@ func run() error {
 		return err
 	}
 
-	conf.Version = version
+	util.Version = versionx.New(version)
 
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGQUIT)
 	defer cancel()
 
-	slog.Info("TRMNL Nightscout", "version", version, "commit", util.GetCommit())
+	slog.Info("TRMNL Nightscout", "version", util.Version, "commit", util.Version.Commit.Short())
 
 	return server.New(conf).ListenAndServe(ctx)
 }

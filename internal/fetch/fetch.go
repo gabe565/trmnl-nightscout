@@ -22,6 +22,7 @@ import (
 	"gabe565.com/trmnl-nightscout/internal/config"
 	"gabe565.com/trmnl-nightscout/internal/nightscout"
 	"gabe565.com/trmnl-nightscout/internal/util"
+	"gabe565.com/utils/httpx"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -64,10 +65,12 @@ func New(conf *config.Config) (*Fetch, error) {
 		RootCAs:            rootCAs,
 	}
 
+	ua := httpx.BuildUserAgent("trmnl-nightscout", util.Version.Version, util.Version.Commit.Short())
+
 	f := &Fetch{
 		config: conf,
 		client: &http.Client{
-			Transport: util.NewUserAgentTransport(transport, "trmnl-nightscout", conf.Version),
+			Transport: httpx.NewUserAgentTransport(transport, ua),
 			Timeout:   time.Minute,
 		},
 	}

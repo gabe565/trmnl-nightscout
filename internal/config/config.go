@@ -8,8 +8,6 @@ import (
 
 // Config is the base configuration. Note that many of these envs can be overridden per-request using [query parameters](query-params.md).
 type Config struct {
-	Version string `toml:"-"`
-
 	// Nightscout base URL.
 	NightscoutURL string `env:"NIGHTSCOUT_URL,required"`
 	// Skip Nightscout certificate verification.
