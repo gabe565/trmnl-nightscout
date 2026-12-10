@@ -192,7 +192,7 @@ func (f *Fetch) fetchProperties(ctx context.Context) (*nightscout.Properties, er
 	}
 	_ = res.Body.Close()
 
-	f.propertiesEtag = res.Header.Get("etag")
+	f.propertiesEtag = res.Header.Get("ETag")
 	return properties, nil
 }
 
@@ -221,6 +221,6 @@ func (f *Fetch) fetchEntries(ctx context.Context) ([]nightscout.SGVv1, error) {
 	}
 	_ = res.Body.Close()
 
-	f.entriesEtag = res.Header.Get("etag")
+	f.entriesEtag = res.Header.Get("ETag")
 	return entries, nil
 }

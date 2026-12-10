@@ -8,7 +8,6 @@ import (
 
 //go:generate go tool enumer -type ColorMode -trimprefix ColorMode -transform lower -text
 
-//nolint:recvcheck
 type ColorMode uint8
 
 const (
