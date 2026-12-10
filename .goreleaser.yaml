@@ -47,29 +47,22 @@ changelog:
       regexp: '\(deps\):'
     - title: Others
       order: 998
-dockers:
-  - &dockers
-    image_templates:
-      - ghcr.io/gabe565/{{ .ProjectName }}:v{{ .Version }}-amd64
-    use: buildx
-    dockerfile: goreleaser.Dockerfile
-    build_flag_templates:
-      - "--platform=linux/amd64"
-  - <<: *dockers
-    image_templates:
-      - ghcr.io/gabe565/{{ .ProjectName }}:v{{ .Version }}-arm64v8
-    goarch: arm64
-    build_flag_templates:
-      - "--platform=linux/arm64/v8"
-docker_manifests:
-  - &docker_manifests
-    name_template: ghcr.io/gabe565/{{ .ProjectName }}:latest
-    image_templates:
-      - ghcr.io/gabe565/{{ .ProjectName }}:v{{ .Version }}-amd64
-      - ghcr.io/gabe565/{{ .ProjectName }}:v{{ .Version }}-arm64v8
-  - <<: *docker_manifests
-    name_template: ghcr.io/gabe565/{{ .ProjectName }}:v{{ .Version }}
-  - <<: *docker_manifests
-    name_template: ghcr.io/gabe565/{{ .ProjectName }}:v{{ .Major }}
-  - <<: *docker_manifests
-    name_template: ghcr.io/gabe565/{{ .ProjectName }}:v{{ .Major }}.{{ .Minor }}
+dockers_v2:
+  - dockerfile: goreleaser.Dockerfile
+    images:
+      - ghcr.io/gabe565/{{ .ProjectName }}
+    tags:
+      - "{{ if not .IsSnapshot }}v{{ .Version }}{{ end }}"
+      - "{{ if not .IsSnapshot }}v{{ .Major }}.{{ .Minor }}{{ end }}"
+      - "{{ if not .IsSnapshot }}v{{ .Major }}{{ end }}"
+      - "{{ if not .IsSnapshot }}latest{{ else }}beta{{ end }}"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+    labels:
+      org.opencontainers.image.description: "Render Nightscout data to a TRMNL device."
+      org.opencontainers.image.created: "{{ .Date }}"
+      org.opencontainers.image.name: "{{ .ProjectName }}"
+      org.opencontainers.image.revision: "{{ .FullCommit }}"
+      org.opencontainers.image.version: "{{ .Version }}"
+      org.opencontainers.image.source: "{{ .GitURL }}"
