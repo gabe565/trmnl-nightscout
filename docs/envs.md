@@ -15,7 +15,12 @@ If not set, it will be inferred based on the request host.
  - `TLS_CERT_PATH` - TLS cert path for HTTPS listener.
  - `TLS_KEY_PATH` - TLS key path for HTTPS listener.
  - `ACCESS_TOKEN` - Token required to access the API. If set, the value must be provided as a `token` query parameter.
- - `REAL_IP_HEADER` - Get client IP address from the "Real-IP" header.
+ - `TRUSTED_PROXIES` (comma-separated) - Trusted reverse proxy CIDRs (e.g. `10.0.0.0/8,127.0.0.1/32`).
+If set, the client IP address is read from the "X-Forwarded-For" header, skipping any trusted proxy hops.
+Requests from other addresses use the connection's remote address.
+ - `REAL_IP_HEADER` - Get client IP address from the "X-Real-IP" header instead of "X-Forwarded-For".
+Only enable this behind a reverse proxy that overwrites that header.
+If `TRUSTED_PROXIES` is set, the header is only read from those addresses.
  - `UPDATE_INTERVAL` (default: `5m`) - The interval that new readings are sent to Nightscout.
  - `FETCH_DELAY` (default: `30s`) - Time to wait before the next reading should be ready. In testing, this seems to be about 20s behind, so the default is 30s to be safe. Your results may vary.
  - `FALLBACK_INTERVAL` (default: `30s`) - Normally, readings will be fetched when ready (after ~5m). This interval will be used if the next reading time cannot be estimated due to sensor warm-up, missed readings, errors, etc.

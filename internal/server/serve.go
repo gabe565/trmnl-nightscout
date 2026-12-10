@@ -42,13 +42,13 @@ func (s *Server) ListenAndServe(ctx context.Context) error {
 	r := chi.NewRouter()
 
 	r.Use(middleware.Heartbeat("/ping"))
-	if s.conf.RealIPHeader {
-		r.Use(middleware.RealIP)
-	}
+	r.Use(s.clientIPMiddleware())
 	r.Use(middleware.Logger)
 	r.Use(middleware.GetHead)
 	r.Use(middleware.Recoverer)
-	r.Use(httprate.LimitByIP(10, time.Minute))
+	r.Use(httprate.LimitBy(10, time.Minute, func(r *http.Request) (string, error) {
+		return httprate.CanonicalizeIP(middleware.GetClientIP(r.Context())), nil
+	}))
 	r.Use(middleware.Timeout(60 * time.Second))
 	if s.conf.AccessToken != "" {
 		r.Use(Token(s.conf.AccessToken))
@@ -91,6 +91,24 @@ func (s *Server) ListenAndServe(ctx context.Context) error {
 		err = nil
 	}
 	return err
+}
+
+// clientIPMiddleware resolves the client IP address according to the configured trust model.
+// Read the result with [middleware.GetClientIP].
+func (s *Server) clientIPMiddleware() func(http.Handler) http.Handler {
+	trusted := make([]string, 0, len(s.conf.TrustedProxies))
+	for _, p := range s.conf.TrustedProxies {
+		trusted = append(trusted, p.String())
+	}
+
+	switch {
+	case s.conf.RealIPHeader:
+		return middleware.ClientIPFromHeader("X-Real-IP", trusted...)
+	case len(trusted) != 0:
+		return middleware.ClientIPFromXFF(trusted...)
+	default:
+		return middleware.ClientIPFromRemoteAddr
+	}
 }
 
 func (s *Server) json(w http.ResponseWriter, r *http.Request) {

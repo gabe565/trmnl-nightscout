@@ -1,6 +1,7 @@
 package config
 
 import (
+	"net/netip"
 	"time"
 )
 
@@ -31,7 +32,13 @@ type Config struct {
 	TLSKeyPath string `env:"TLS_KEY_PATH"`
 	// Token required to access the API. If set, the value must be provided as a `token` query parameter.
 	AccessToken string `env:"ACCESS_TOKEN"`
-	// Get client IP address from the "Real-IP" header.
+	// Trusted reverse proxy CIDRs (e.g. `10.0.0.0/8,127.0.0.1/32`).
+	// If set, the client IP address is read from the "X-Forwarded-For" header, skipping any trusted proxy hops.
+	// Requests from other addresses use the connection's remote address.
+	TrustedProxies []netip.Prefix `env:"TRUSTED_PROXIES"`
+	// Get client IP address from the "X-Real-IP" header instead of "X-Forwarded-For".
+	// Only enable this behind a reverse proxy that overwrites that header.
+	// If `TRUSTED_PROXIES` is set, the header is only read from those addresses.
 	RealIPHeader bool `env:"REAL_IP_HEADER"`
 
 	// The interval that new readings are sent to Nightscout.
