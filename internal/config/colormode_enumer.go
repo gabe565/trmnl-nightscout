@@ -31,9 +31,12 @@ func _ColorModeNoOp() {
 var _ColorModeValues = []ColorMode{ColorMode1Bit, ColorMode2Bit}
 
 var _ColorModeNameToValueMap = map[string]ColorMode{
-	_ColorModeName[0:4]:      ColorMode1Bit,
+	_ColorModeName[0:4]: ColorMode1Bit,
+	_ColorModeName[4:8]: ColorMode2Bit,
+}
+
+var _ColorModeLowerNameToValueMap = map[string]ColorMode{
 	_ColorModeLowerName[0:4]: ColorMode1Bit,
-	_ColorModeName[4:8]:      ColorMode2Bit,
 	_ColorModeLowerName[4:8]: ColorMode2Bit,
 }
 
@@ -49,7 +52,7 @@ func ColorModeString(s string) (ColorMode, error) {
 		return val, nil
 	}
 
-	if val, ok := _ColorModeNameToValueMap[strings.ToLower(s)]; ok {
+	if val, ok := _ColorModeLowerNameToValueMap[strings.ToLower(s)]; ok {
 		return val, nil
 	}
 	return 0, fmt.Errorf("%s does not belong to ColorMode values", s)
