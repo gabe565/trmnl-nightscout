@@ -288,20 +288,16 @@ func (r *Renderer) drawPlot() {
 
 	// Points
 	pointStroke := &plotter.Scatter{
-		XYs: pointsXY,
-		GlyphStyle: vgdraw.GlyphStyle{
-			Color:  color.White,
-			Radius: r.conf.PointStrokeRadius,
-			Shape:  vgdraw.CircleGlyph{},
-		},
+		XYs:    pointsXY,
+		Color:  color.White,
+		Radius: r.conf.PointStrokeRadius,
+		Shape:  vgdraw.CircleGlyph{},
 	}
 	points := &plotter.Scatter{
-		XYs: pointsXY,
-		GlyphStyle: vgdraw.GlyphStyle{
-			Color:  color.Black,
-			Radius: 2,
-			Shape:  vgdraw.CircleGlyph{},
-		},
+		XYs:    pointsXY,
+		Color:  color.Black,
+		Radius: 2,
+		Shape:  vgdraw.CircleGlyph{},
 	}
 
 	// Render images based on color mode
