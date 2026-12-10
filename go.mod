@@ -12,6 +12,7 @@ require (
 	github.com/makeworld-the-better-one/dither/v2 v2.4.0
 	github.com/stretchr/testify v1.12.1
 	golang.org/x/image v0.49.0
+	golang.org/x/oauth2 v0.37.0
 	golang.org/x/sync v0.25.0
 	gonum.org/v1/plot v0.17.0
 )

@@ -23,6 +23,15 @@ type Config struct {
 
 	// Nightscout token. Using an access token is recommended instead of the API secret.
 	NightscoutToken string `env:"NIGHTSCOUT_TOKEN"`
+	// Connect to a [Nocturne](https://github.com/nightscout/nocturne) server using its connected apps (OAuth device flow).
+	// If unset, this is enabled automatically when `NIGHTSCOUT_TOKEN` is empty and the server supports it.
+	// Set to `false` to disable, e.g. to read a public Nocturne server without authorization.
+	// When authorization is required, a URL and code will be logged. Open the URL and approve the code to continue.
+	// Credentials are saved to `DATA_DIR`, so it should be persisted.
+	NocturneOAuth *bool `env:"NOCTURNE_OAUTH"`
+	// Directory used to store persistent data like Nocturne credentials.
+	// Defaults to the user config directory (e.g. `~/.config/trmnl-nightscout`).
+	DataDir string `env:"DATA_DIR"`
 
 	// HTTP server bind address.
 	ListenAddress string `env:"LISTEN_ADDRESS" envDefault:":8080"`

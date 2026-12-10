@@ -16,11 +16,13 @@ import (
 	"net/url"
 	"os"
 	"path"
+	"path/filepath"
 	"strconv"
 	"time"
 
 	"gabe565.com/trmnl-nightscout/internal/config"
 	"gabe565.com/trmnl-nightscout/internal/nightscout"
+	"gabe565.com/trmnl-nightscout/internal/oauth"
 	"gabe565.com/trmnl-nightscout/internal/util"
 	"gabe565.com/utils/httpx"
 	"golang.org/x/sync/errgroup"
@@ -75,10 +77,29 @@ func New(conf *config.Config) (*Fetch, error) {
 		},
 	}
 
-	if token := conf.NightscoutToken; token != "" {
-		rawChecksum := sha1.Sum([]byte(token)) //nolint:gosec
+	switch {
+	case conf.NightscoutToken != "":
+		rawChecksum := sha1.Sum([]byte(conf.NightscoutToken)) //nolint:gosec
 		f.tokenChecksum = hex.EncodeToString(rawChecksum[:])
 		slog.Debug("Generated token checksum", "value", f.tokenChecksum)
+		f.detected = true
+	case conf.NocturneOAuth != nil && !*conf.NocturneOAuth:
+		f.detected = true
+	default:
+		f.oauth = oauth.NewStore(
+			f.client,
+			conf.NightscoutURL,
+			filepath.Join(conf.DataDir, oauth.CredentialsFile),
+			util.Version.Version,
+		)
+		if err := f.oauth.Load(); err != nil {
+			return nil, err
+		}
+		// Skip detection if forced or already connected, so a server outage at startup can't disable OAuth
+		if (conf.NocturneOAuth != nil && *conf.NocturneOAuth) || f.oauth.HasCredentials() {
+			f.useOAuth = true
+			f.detected = true
+		}
 	}
 
 	return f, nil
@@ -87,6 +108,9 @@ func New(conf *config.Config) (*Fetch, error) {
 type Fetch struct {
 	config         *config.Config
 	client         *http.Client
+	oauth          *oauth.Store
+	detected       bool
+	useOAuth       bool
 	tokenChecksum  string
 	propertiesEtag string
 	entriesEtag    string
@@ -97,7 +121,38 @@ type Response struct {
 	Entries    []nightscout.SGVv1
 }
 
+// OAuth returns the Nocturne credential store, or nil if Nocturne OAuth is disabled.
+func (f *Fetch) OAuth() *oauth.Store {
+	return f.oauth
+}
+
+// detectOAuth checks whether the server supports Nocturne connected apps.
+// Network errors are returned so detection is retried on the next fetch.
+func (f *Fetch) detectOAuth(ctx context.Context) error {
+	if f.detected {
+		return nil
+	}
+
+	_, err := oauth.Discover(ctx, f.client, f.config.NightscoutURL)
+	switch {
+	case err == nil:
+		slog.Info("Detected Nocturne server; using connected apps for authentication")
+		f.useOAuth = true
+	case errors.Is(err, oauth.ErrUnsupported):
+		slog.Debug("Server does not support Nocturne connected apps", "error", err)
+		f.useOAuth = false
+	default:
+		return fmt.Errorf("failed to detect server type: %w", err)
+	}
+	f.detected = true
+	return nil
+}
+
 func (f *Fetch) Do(ctx context.Context) (*Response, error) {
+	if err := f.detectOAuth(ctx); err != nil {
+		return nil, err
+	}
+
 	response := &Response{}
 
 	group, ctx := errgroup.WithContext(ctx)
@@ -139,13 +194,20 @@ func (f *Fetch) request(ctx context.Context, url, etag string, target any) (*htt
 		req.Header.Set("If-None-Match", etag)
 	}
 
-	if f.tokenChecksum != "" {
+	if f.useOAuth {
+		token, err := f.oauth.Token(ctx)
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Authorization", "Bearer "+token)
+	} else if f.tokenChecksum != "" {
 		req.Header.Set("Api-Secret", f.tokenChecksum)
 	}
 
 	slog.Debug("Fetching data",
 		"etag", etag != "",
 		"secret", f.tokenChecksum != "",
+		"oauth", f.useOAuth,
 	)
 
 	res, err := f.client.Do(req)
@@ -169,6 +231,12 @@ func (f *Fetch) request(ctx context.Context, url, etag string, target any) (*htt
 
 		slog.Debug("Parsed response", "took", time.Since(start), "data", target)
 		return res, nil
+	case http.StatusUnauthorized, http.StatusForbidden:
+		if f.useOAuth {
+			// The access token may have been revoked before it expired
+			f.oauth.Invalidate()
+		}
+		return res, fmt.Errorf("%w: %d", ErrHTTP, res.StatusCode)
 	default:
 		return res, fmt.Errorf("%w: %d", ErrHTTP, res.StatusCode)
 	}

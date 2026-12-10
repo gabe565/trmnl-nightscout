@@ -37,6 +37,9 @@ type Ticker struct {
 
 func (t *Ticker) Start(ctx context.Context) *Ticker {
 	ctx, t.cancel = context.WithCancel(ctx)
+	if store := t.fetch.OAuth(); store != nil {
+		go store.Run(ctx)
+	}
 	t.beginFetch(ctx)
 	return t
 }

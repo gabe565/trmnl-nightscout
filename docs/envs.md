@@ -11,6 +11,13 @@ Config is the base configuration. Note that many of these envs can be overridden
 It can be a public URL or an internal IP address as long as the TRMNL device is on the same network.
 If not set, it will be inferred based on the request host.
  - `NIGHTSCOUT_TOKEN` - Nightscout token. Using an access token is recommended instead of the API secret.
+ - `NOCTURNE_OAUTH` - Connect to a [Nocturne](https://github.com/nightscout/nocturne) server using its connected apps (OAuth device flow).
+If unset, this is enabled automatically when `NIGHTSCOUT_TOKEN` is empty and the server supports it.
+Set to `false` to disable, e.g. to read a public Nocturne server without authorization.
+When authorization is required, a URL and code will be logged. Open the URL and approve the code to continue.
+Credentials are saved to `DATA_DIR`, so it should be persisted.
+ - `DATA_DIR` - Directory used to store persistent data like Nocturne credentials.
+Defaults to the user config directory (e.g. `~/.config/trmnl-nightscout`).
  - `LISTEN_ADDRESS` (default: `:8080`) - HTTP server bind address.
  - `TLS_CERT_PATH` - TLS cert path for HTTPS listener.
  - `TLS_KEY_PATH` - TLS key path for HTTPS listener.

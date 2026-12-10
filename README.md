@@ -8,6 +8,7 @@ TRMNL Nightscout fetches blood sugar data from [Nightscout](https://github.com/n
 - Invert colors when too low or high.
 - Supports mg/dL and mmol/L.
 - Require an access token to protect your data.
+- Link to [Nocturne](https://github.com/nightscout/nocturne) servers with Connected Apps, no token required.
 - Customize the time format and graph parameters.
 
 <p align="center">
@@ -24,7 +25,7 @@ TRMNL Nightscout is configured entirely via environment variables. The most impo
 ```bash
 docker run -d \
   -e NIGHTSCOUT_URL="https://my-nightscout-url" \
-  -e IMAGE_URL="http://my-trmnl-nightscout-host-port"
+  -e IMAGE_URL="http://my-trmnl-nightscout-host-port" \
   -p 8080:8080 \
   ghcr.io/gabe565/trmnl-nightscout
 ```
@@ -37,3 +38,20 @@ Once this app is running, configure the TRMNL Redirect plugin with the Web Addre
 For example, you could set the TRMNL Web Address to `https://my-trmnl-nightscout.example.com/?token=my-token`.
 
 See [`docs/query-params.md`](docs/query-params.md) for the full list of query parameters.
+
+### Nocturne
+
+If your server runs [Nocturne](https://github.com/nightscout/nocturne) and `NIGHTSCOUT_TOKEN` is not set, it is detected automatically and this app links itself via Nocturne's Connected Apps, so no token needs to be created. Mount a volume at `/data` so the credentials survive restarts:
+
+```bash
+docker run -d \
+  -e NIGHTSCOUT_URL="https://my-nocturne-url" \
+  -e IMAGE_URL="http://my-trmnl-nightscout-host-port" \
+  -v trmnl-nightscout:/data \
+  -p 8080:8080 \
+  ghcr.io/gabe565/trmnl-nightscout
+```
+
+On first start, a URL and code will be logged. Open the URL and approve the code in Nocturne. If the code expires or the connection is later revoked, a new code is logged automatically. To read a public Nocturne server without linking it, set `NOCTURNE_OAUTH=false`.
+
+Each instance needs its own data directory. Nocturne rotates the refresh token on every use and revokes the connection if an old one is reused, so instances that share credentials will disconnect each other.
